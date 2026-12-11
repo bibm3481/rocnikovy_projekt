@@ -57,21 +57,14 @@ Výsledkem by měl být funkční domácí server, ke kterému bude možné při
 
 ## Stav před zahájením projektu
 
-Před zahájením projektu mám k dispozici server:
+Před zahájením projektu mám server HP ProLiant ML310e Gen8, který byl dlouho nepoužívaný.
 
-**HP ProLiant ML310e Gen8**
+Před samotnou instalací TrueNAS SCALE  bude potřeba:
 
-Server bude využit jako základ domácího NAS.
-
-Před samotnou instalací TrueNAS SCALE bude potřeba:
-
-1. zkontrolovat hardware serveru,
-2. zkontrolovat stav disků,
-3. ověřit množství operační paměti,
-4. zkontrolovat síťové připojení,
-5. nastavit BIOS/firmware podle potřeby,
-6. připravit instalační médium,
-7. nainstalovat TrueNAS SCALE.
+1. zkontrolovat fyzický stav serveru,
+2. zkontrolovat stav a detekci disků,
+3. nastavit boot priority v bios ,
+4. připravit instalační flashku,
 
 ### Fotografie původního stavu
 
@@ -92,9 +85,9 @@ Před samotnou instalací TrueNAS SCALE bude potřeba:
 | Typ        | Tower server                         |
 | Procesor   | Intel Xeon E3-1270 v3               |
 | RAM        | 8gb ddr3                   |
-| Disky      | 2 disky s 1 tera      |
+| Disky      | 2 disky  (každý 500gb)      |
 | Síť        | Ethernet                             |
-| RAID řadič | raid 1 mirroring |
+| RAID       |  mirroring |
 
 
 
@@ -104,9 +97,8 @@ Před samotnou instalací TrueNAS SCALE bude potřeba:
 
 ## Proč jsem použil právě tento server
 
-HP ProLiant ML310e Gen8 jsem zvolil jako základ projektu proto, že jde o skutečný serverový hardware, na kterém je možné vyzkoušet principy správy serveru, síťového úložiště a provozu dalších služeb.
+HP ProLiant ML310e Gen8 jsem zvolil protože to bylo jedine zařízení ke kterému jsem měl přístup a obsahuje opravdovy serverový hardware.
 
-Použití vlastního serveru je také vhodné pro praktické vyzkoušení technologií, které by se daly využít například v domácí síti nebo v menší firmě.
 
 ---
 
@@ -116,7 +108,7 @@ Použití vlastního serveru je také vhodné pro praktické vyzkoušení techno
 | ----------------- | ----------------------------------------------------------- |
 | **TrueNAS SCALE** | Operační systém a správa NAS                                |
 | **ZFS**           | Souborový systém a správa úložiště                          |
-| **SMB**           | Sdílení souborů v síti                                      |
+| **SMB**           | Protokol na sdílení souborů v síti                          |
 | **Tailscale**     | Bezpečný vzdálený přístup k serveru                         |
 
 
@@ -126,7 +118,7 @@ Použití vlastního serveru je také vhodné pro praktické vyzkoušení techno
 
 **NAS (Network Attached Storage)** je zařízení připojené do počítačové sítě, které slouží především k ukládání a sdílení dat.
 
-Na rozdíl od běžného externího disku není NAS určen pouze pro jeden počítač. Data mohou být dostupná více zařízením v síti.
+Na rozdíl od běžného externího disku který musíme mít fyzicky připojený k pc , nas funguje přez síť. K uloženým datům může přistupovat jakékoliv zařízení ve stejné síti, pokud mají nastavená odpovídající oprávnění. Díky Tailscale budeme moct přistupovat k souborům i když nejsme na stejne siti jako nas .
 
 NAS může například poskytovat:
 
@@ -138,7 +130,7 @@ NAS může například poskytovat:
 * synchronizaci dat,
 * další serverové služby.
 
-V tomto projektu bude NAS vytvořen ze serveru **HP ProLiant ML310e Gen8**.
+v tomto projektu bude sloužit hlavně na sdílení souborů.
 
 ---
 
@@ -179,16 +171,16 @@ Tailscale umožňuje přístup k serveru i mimo domácí síť bez nutnosti vyst
 
 # 🟦 Proč TrueNAS SCALE
 
-Pro projekt jsem si zvolil **TrueNAS SCALE**, protože je určený pro provoz síťových úložišť a poskytuje grafické rozhraní pro správu serveru.
+Truenas má více os verzí (enterprise , core), já jsem si vybral Scale protože má dobré uživatelské rozhraní a má zabudovaný appstore s různýmy službami jako právě Tailscale nebo Jellyfin pro streamovaní videi.
 
 Mezi důležité vlastnosti patří například:
 
-* správa disků,
 * ZFS,
-* vytváření storage poolů,
+* End-to-end checksumming,
 * správa uživatelů a oprávnění,
-* síťová sdílení,
-* možnost provozovat další aplikace a služby,
+* Uživatelské rozhraní,
+* nezávislost na hardwaru,
+* aplikace,
 * webové administrační rozhraní.
 
 TrueNAS tak umožňuje vytvořit základní platformu, na které bude provozováno samotné NAS i další služby.
@@ -276,37 +268,23 @@ flowchart TD
 
 **TrueNAS SCALE**
 
-Zajišťuje správu serveru, disků, úložiště a síťových služeb.Je založený na linuxové distribuci Debian a využívá souborový systém OpenZFS. nastaveni samotneho NAS se ale dela prez webove rozhrani . 
+TrueNAS SCALE je operační systém určený pro správu síťových úložišť. Využívá linuxový kernel 6.8 a podporuje souborový systém OpenZFS. Správa NAS, disků, uživatelů a sdílení se provádí hlavně přes webové rozhraní.
 
 **SMB**
 
-Je to protokol pro sdílení souborů . vytvoril ho ibm a pozdeji ho microsoft vylepšoval . aktualní verze protokolu je 3 která byla zavedena v roce 2008 . smb se narozdil od nfs pouziva na windows pocitacich .
+Je to protokol pro sdílení souborů . vytvoril ho ibm a pozdeji ho microsoft vylepšoval . aktualní verze protokolu je 3 která byla zavedena v roce 2008 . smb se narozdil od nfs pouziva hlavně na windows .
 
 
 **Tailscale**
-je služba, která umožňuje připojit se k NAS přes internet,
-aniž by připojované zařízení muselo být ve stejné místní síti. Vytváří
-privátní VPN síť založenou na technologii **WireGuard**.
+Tailscale je služba, která umožňuje připojit se k NAS přes internet, aniž by připojované zařízení muselo být ve stejné místní síti. Vytváří privátní VPN síť založenou na technologii WireGuard.
 
-Tailscale používá princip peer-to-peer (P2P), takže se zařízení při
-úspěšném navázání přímého spojení mohou spojovat přímo mezi sebou. Přímé
-spojení může snížit latenci a zlepšit rychlost přenosu. Pokud přímé
-spojení kvůli síťovým podmínkám není možné, může Tailscale využít přenos
-přes zprostředkující servery.
+Tailscale používá princip peer-to-peer (P2P), takže se zařízení při úspěšném navázání přímého spojení mohou spojovat přímo mezi sebou. Přímé spojení může snížit latenci a zlepšit rychlost přenosu. Pokud přímé spojení kvůli síťovým podmínkám není možné, může Tailscale využít přenos přes zprostředkující servery.
 
-WireGuard je open-source VPN protokol. Tailscale nad ním přidává řídicí
-vrstvu, která zjednodušuje správu zařízení, kryptografických klíčů a
-připojených koncových bodů.
+WireGuard je open-source VPN protokol. Tailscale nad ním přidává řídicí vrstvu, která zjednodušuje správu zařízení, kryptografických klíčů a připojených koncových bodů.
 
-Komunikace mezi zařízeními je šifrována. WireGuard používá šifrování
-ChaCha20-Poly1305 a kryptografické klíče. Bezpečnost účtu Tailscale je
-proto také důležitá -- je vhodné chránit jej silným heslem a
-vícefaktorovým ověřením, pokud je dostupné.
+Komunikace mezi zařízeními je šifrována. WireGuard používá mimo jiné šifrovací algoritmus ChaCha20-Poly1305. Je proto důležité chránit také samotný účet Tailscale silným heslem a vícefaktorovým ověřením, pokud je dostupné.
 
-Tailscale nabízí také bezplatný tarif, jehož limity se mohou měnit. Pro
-osobní použití může být bezplatná varianta dostačující; aktuální počet
-povolených zařízení a další podmínky je nutné ověřit na webu
-poskytovatele.
+Tailscale nabízí 4 tarify z něhož jeden zadarmo . Pro naše ůčely stačí ten zadarmo který nabízí 6 uživatelů , neomezeně zařízení a přistup ke všem důležitým funkcím .
 
 ---
 
@@ -465,10 +443,10 @@ Důležitou součástí projektu není pouze výsledný stav, ale také problém
 všiml jsem si že system nerozpoznal disk 
 
 **Příčina:**
-disk byl dlouho nepoužívaná a byl už poměrně starý
+disk byl dlouho nepoužívaný a byl už poměrně starý
 
 **Řešení:**
-vzhledem k tomu ze disk byl uz stary a ani po zapojeni do jineho pc nebyl rozpoznan jsem disk vyměnil
+vzhledem k tomu ze disk byl uz stary a ani po zapojeni do jineho pc nebyl rozpoznán jsem disk vyměnil
 
 **Výsledek:**
 měl jsem 2 funkční disky
@@ -480,17 +458,15 @@ Po dokončení konfigurace je potřeba ověřit, že jednotlivé části funguj�
 
 ## Test 1 – Přístup k NAS v LAN
 
-* [ ] PC se připojí k SMB sdílení
-* [ ] lze vytvořit soubor
-* [ ] lze soubor přečíst
-* [ ] lze soubor smazat
-* [ ] oprávnění fungují jak mají
+* [x] PC se připojí k SMB sdílení
+* [x] lze vytvořit soubor
+* [x] lze soubor přečíst
+* [x] lze soubor smazat
+* [x] oprávnění fungují jak mají
 
 ---
 
----
-
-## Test 3 – Tailscale
+## Test 2 – Tailscale
 
 * [ ] server je dostupný přes Tailscale
 * [ ] připojení funguje mimo domácí Wi-Fi
@@ -526,24 +502,27 @@ Po dokončení projektu by měl server poskytovat následující služby:
 
 # 📚 Použité zdroje a citace
 
-Při zpracování projektu budu používat především oficiální dokumentaci výrobců a autorů použitých technologií.
-
-Každý důležitý externí zdroj použitý při řešení bude uveden také v této části.
-
 ## Zdroje použité při řešení
 
 1. **TrueNAS **
    https://www.truenas.com/
+   
    https://www.youtube.com/watch?v=67KtKoW4IM0&t=2s
+   
    https://truenasguide.com/posts/truenas-scale-vs-core-2026/
+   
    https://www.reddit.com/r/truenas/comments/1hyup36/difference_between_truenas_scale_and_truenas/
+   
    https://www.danieldemmel.me/blog/installing-and-configuring-truenas-scale-for-home-use
 
 
 3. **Tailscale ** 
    https://tailscale.com/
+   
    https://www.makeuseof.com/i-put-my-entire-home-server-on-tailscalethen-it-became-a-burden/
+   
    https://narrowlink.com/docs/comparisons/tailscale
+   
    https://www.youtube.com/watch?v=o0Py62k63_c
    
 
